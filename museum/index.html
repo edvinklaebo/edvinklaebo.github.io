@@ -3929,6 +3929,8 @@ const outgoing = document.createElement("canvas");
 outgoing.id = "outgoing";
 outgoing.setAttribute("aria-hidden", "true");
 let blendPending = false;
+let turn;
+const turnDuration = 950;
 function rr(i,t=wn) {
   const previous = ue;
   ue = (i + Vn.length) % Vn.length;
@@ -3948,25 +3950,42 @@ function rr(i,t=wn) {
     Oe = Rl[e];
     si.add(Oe.room);
     Tn = hs(ue) * Oe.step;
-    if (blendPending) Tn -= Math.sign(i - previous) * Oe.step * .35;
+    if (blendPending) Tn -= Math.sign(i - previous) * Oe.step * .75;
   }
   wi = hs(ue) * Oe.step;
   wi += cs * Math.round((Tn - wi) / cs);
+  turn = sa || Tn === wi ? null : {from: Tn, start: null};
   if (hs(ue) === 4) preloadWing((e + 1) % wl.length);
   if (!sa && previous !== ue) {
-    for (const id of ["title", "info", "count"]) {
-      ie(id).animate([{opacity: .25, transform: "translateY(4px)"}, {opacity: 1, transform: "none"}],
-        {duration: 260, easing: "ease-out"});
+    for (const id of ["title", "info", "count", "wing"]) {
+      ie(id).animate([{opacity: 0, transform: "translateY(12px)"}, {opacity: 1, transform: "none"}],
+        {duration: 600, easing: "ease-in-out"});
     }
   }
 let[s,r,o,,a]=Vn[ue];wn=t,la=0,document.body.classList.toggle("open",wn),ie("title").textContent=s,ie("tech").textContent=r,ie("story").textContent=o,ie("repo").hidden=!a,ie("repo").href=a?"https://github.com/edvinklaebo/"+a:"",ie("count").textContent=`${Fh(ue+1)} / ${Vn.length}`,ie("wing").textContent=wl[e],ie("inspect").textContent=t?"Back to room":"Inspect trophy",ie("dots").replaceChildren(...Oe.items.map((c,l)=>{let h=document.createElement("button");return h.title=Vn[e*8+l][0],h.ariaLabel=h.title,h.className=l===hs(ue)?"active":"",h.onclick=()=>dn(e*8+l),h}))}
 function or(){clearInterval(aa),aa=null,ie("play").textContent="\u25B6  Start tour"}function dn(i,t=wn){or(),rr(i,t)}ie("play").onclick=()=>{if(aa){or();return}rr(ue,!0),ie("play").textContent="\u2161  Pause tour",aa=setInterval(()=>{ue===Vn.length-1?or():rr(ue+1,!0)},9500)};ie("prev").onclick=()=>dn(ue-1);ie("next").onclick=()=>dn(ue+1);ie("inspect").onclick=()=>dn(ue,!wn);ie("full").onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{ie("full").textContent="Use F11"}};document.fullscreenEnabled||(ie("full").hidden=!0);var ir=ie("menu");ie("index").onclick=()=>{or(),ie("list").replaceChildren(),Vn.forEach(([i,t],e)=>{if(hs(e)===0){let s=document.createElement("h3");s.textContent=wl[sr(e)],ie("list").append(s)}let n=document.createElement("button");n.textContent=Fh(e+1)+"   "+i,n.title=t,e===ue&&(n.className="here"),n.onclick=()=>{ir.close(),dn(e,!0)},ie("list").append(n)}),ir.showModal(),ir.scrollTop=0};ie("close").onclick=()=>ir.close();onkeydown=i=>{ir.open||i.altKey||i.ctrlKey||i.metaKey||((i.key==="ArrowRight"||i.key==="ArrowLeft")&&dn(ue+(i.key==="ArrowRight"?1:-1)),i.key==="Escape"&&dn(ue,!1),i.key==="Enter"&&!i.target.closest("button,a")&&dn(ue,!wn))};var us=ie("world"),Lh=new qs;function Hh(i){return Lh.setFromCamera({x:i.clientX/innerWidth*2-1,y:1-i.clientY/innerHeight*2},En),Lh.intersectObjects(Oe.items.map(t=>t.hit),!1)[0]?.object.userData.i}us.onpointerdown=i=>{or(),us.setPointerCapture(i.pointerId),Gn={x:i.clientX,a:Tn,s:la}};us.onpointermove=i=>{if(!Gn){us.style.cursor=Hh(i)!=null?"pointer":"grab";return}let t=i.clientX-Gn.x;wn?la=Gn.s+t*.012:Tn=wi=Gn.a-t/innerWidth*1.85};us.onpointercancel=()=>{Gn=null,rr(ue)};us.onpointerup=i=>{if(!Gn)return;let t=i.clientX-Gn.x;if(Gn=null,Math.abs(t)<6){let e=Hh(i);e!=null?dn(sr(ue)*8+e,e!==hs(ue)||!wn):dn(ue,!1)}else if(!wn){let e=Math.round(wi/Oe.step);dn(sr(ue)*8+(e%Oe.n+Oe.n)%Oe.n)}};rr(0);var Dh=0;
-function Gh(i){let t=sa?1:1-Math.exp(-Math.min(70,i-Dh)*.009);Dh=i,Tn+=(wi-Tn)*t,ia+=(Number(wn)-ia)*t;let e=-1.38+ia*(En.aspect<.8?2.25:1.78);En.position.set(Math.sin(Tn)*e,2.96,-Math.cos(Tn)*e),En.lookAt(Math.sin(Tn)*6.5,2.03-ia*.08,-Math.cos(Tn)*6.5),Oe.items.forEach(({pivot:n},s)=>{n.rotation.y=(sa?0:.24*Math.sin(i*63e-5+s))+(s===hs(ue)?la:0),n.position.y=2.86+(sa?0:.065*Math.sin(i*.0016+s));let r=Oe.mirror.children[s].children.find(o=>o.isGroup);r.rotation.copy(n.rotation),r.position.copy(n.position)}),sa||(kh.rotation.y=i*24e-6),
+function Gh(i) {
+  if (Gn && !wn && Tn === wi) turn = null;
+  if (turn) {
+    turn.start ??= i;
+    const progress = Math.min(1, (i - turn.start) / turnDuration);
+    const eased = (1 - Math.cos(Math.PI * progress)) / 2;
+    Tn = turn.from + (wi - turn.from) * eased;
+    if (progress === 1) turn = null;
+  } else {
+    Tn = wi;
+  }
+  let t=sa?1:1-Math.exp(-Math.min(70,i-Dh)*.009);
+  Dh=i,ia+=(Number(wn)-ia)*t;let e=-1.38+ia*(En.aspect<.8?2.25:1.78);En.position.set(Math.sin(Tn)*e,2.96,-Math.cos(Tn)*e),En.lookAt(Math.sin(Tn)*6.5,2.03-ia*.08,-Math.cos(Tn)*6.5),Oe.items.forEach(({pivot:n},s)=>{n.rotation.y=(sa?0:.24*Math.sin(i*63e-5+s))+(s===hs(ue)?la:0),n.position.y=2.86+(sa?0:.065*Math.sin(i*.0016+s));let r=Oe.mirror.children[s].children.find(o=>o.isGroup);r.rotation.copy(n.rotation),r.position.copy(n.position)}),sa||(kh.rotation.y=i*24e-6),
 ra.render(si,En);
 if (blendPending) {
   blendPending = false;
   outgoing.getAnimations().forEach(animation => animation.cancel());
-  const fade = outgoing.animate([{opacity: 1}, {opacity: 0}], {duration: 380, easing: "ease-in-out"});
+  const shift = -Math.sign(wi - Tn) * 55;
+  const fade = outgoing.animate([
+    {opacity: 1, transform: "translateX(0)"},
+    {opacity: 0, transform: `translateX(${shift}%)`}
+  ], {duration: 720, easing: "ease-in-out"});
   fade.onfinish = () => {
     if (!blendPending && !outgoing.getAnimations().length) {
       outgoing.remove();
